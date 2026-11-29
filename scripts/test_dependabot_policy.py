@@ -13,8 +13,20 @@ class DependabotPolicyTests(unittest.TestCase):
         self.assertIn("shared-policy-actions:\n"
                       "        applies-to: version-updates\n"
                       "        patterns: ['legra-ai/github-actions*']", actions)
-        self.assertIn("schedule:\n      interval: daily", actions)
         self.assertIn("prefix: ci\n      include: scope", actions)
+
+    def test_updates_are_scheduled_every_day(self):
+        root = Path(__file__).resolve().parents[1]
+        config = (root / ".github/dependabot.yml").read_text()
+        for ecosystem in ("cargo", "github-actions"):
+            with self.subTest(ecosystem=ecosystem):
+                section = config.split(f"package-ecosystem: {ecosystem}", 1)[1]
+                section = section.split("  - package-ecosystem:", 1)[0]
+                self.assertIn(
+                    'schedule:\n      interval: cron\n'
+                    '      cronjob: "6 14 * * *"\n      timezone: Etc/UTC',
+                    section,
+                )
 
     def test_dedicated_merge_identity(self):
         root = Path(__file__).resolve().parents[1]
