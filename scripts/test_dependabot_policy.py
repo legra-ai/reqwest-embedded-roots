@@ -4,6 +4,18 @@ import unittest
 
 
 class DependabotPolicyTests(unittest.TestCase):
+    def test_shared_actions_are_grouped_for_version_updates(self):
+        root = Path(__file__).resolve().parents[1]
+        config = (root / ".github/dependabot.yml").read_text()
+        cargo, actions = config.split("package-ecosystem: github-actions", 1)
+        self.assertIn("security:\n        applies-to: security-updates\n"
+                      "        patterns: ['*']", cargo)
+        self.assertIn("shared-policy-actions:\n"
+                      "        applies-to: version-updates\n"
+                      "        patterns: ['legra-ai/github-actions*']", actions)
+        self.assertIn("schedule:\n      interval: daily", actions)
+        self.assertIn("prefix: ci\n      include: scope", actions)
+
     def test_dedicated_merge_identity(self):
         root = Path(__file__).resolve().parents[1]
         path = root / ".github/workflows/dependabot-merge.yml"
