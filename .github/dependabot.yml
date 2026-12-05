@@ -20,6 +20,10 @@ updates:
     directory: /
     schedule:
       interval: daily
+    groups:
+      shared-policy-actions:
+        applies-to: version-updates
+        patterns: ['legra-ai/github-actions*']
     commit-message:
       prefix: ci
       include: scope
