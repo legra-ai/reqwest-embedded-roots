@@ -578,7 +578,7 @@ dependencies = [
 
 [[package]]
 name = "reqwest-embedded-roots"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "reqwest",
  "rhusky",
