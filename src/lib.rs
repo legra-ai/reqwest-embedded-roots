@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 /// Returns a [`reqwest::ClientBuilder`] pre-configured with Mozilla's root CA
 /// certificates from [`webpki_roots`], the OS-native trust store layered on
-/// top, and the `ring` crypto provider.
+/// top, and the AWS-LC crypto provider.
 ///
 /// Callers chain additional settings (timeouts, headers, proxies, …) before
 /// calling `.build()`.
@@ -12,17 +12,19 @@ use std::sync::Arc;
 /// # Panics
 ///
 /// Panics if the default TLS protocol versions are rejected by the
-/// provider — this cannot happen with `ring`'s built-in defaults.
+/// provider — this cannot happen with AWS-LC's built-in defaults.
 pub fn client_builder() -> reqwest::ClientBuilder {
-    let root_store = Arc::new(root_cert_store());
-    let tls = rustls::ClientConfig::builder_with_provider(Arc::new(
-        rustls::crypto::ring::default_provider(),
+    reqwest::Client::builder().tls_backend_preconfigured(tls_config())
+}
+
+fn tls_config() -> rustls::ClientConfig {
+    rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
     ))
     .with_safe_default_protocol_versions()
-    .expect("ring supports all safe default protocol versions")
-    .with_root_certificates(root_store)
-    .with_no_client_auth();
-    reqwest::Client::builder().tls_backend_preconfigured(tls)
+    .expect("AWS-LC supports all safe default protocol versions")
+    .with_root_certificates(Arc::new(root_cert_store()))
+    .with_no_client_auth()
 }
 
 /// Returns a [`reqwest::Client`] with embedded Mozilla root CA certificates
@@ -76,6 +78,15 @@ mod tests {
             "store must contain every embedded root (got {}, embedded {})",
             store.len(),
             webpki_roots::TLS_SERVER_ROOTS.len(),
+        );
+    }
+
+    #[test]
+    fn the_client_prefers_hybrid_post_quantum_key_exchange() {
+        let config = tls_config();
+        assert_eq!(
+            config.crypto_provider().kx_groups[0].name(),
+            rustls::NamedGroup::X25519MLKEM768
         );
     }
 
