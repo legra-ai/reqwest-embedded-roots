@@ -15,7 +15,8 @@ Mozilla's root bundle ([`webpki-roots`]) directly in the binary — updated
 whenever you rebuild against a newer release — and then loads the
 OS-native trust store *on top*, so the client also honours whatever the
 operator trusts system-wide: a corporate CA, a local development root.
-TLS runs on rustls with the `ring` provider; no OpenSSL anywhere.
+TLS runs on rustls with the AWS-LC provider and prefers hybrid X25519 + ML-KEM-768 key exchange
+with TLS 1.3. It does not link OpenSSL.
 
 ```rust
 # fn main() -> reqwest::Result<()> {
